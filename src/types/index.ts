@@ -1,5 +1,12 @@
 import { Document } from "mongoose";
 import type { Request, Response, NextFunction } from "express";
+import type { JwtPayload } from "jsonwebtoken";
+
+interface AuthPayload extends JwtPayload {
+  _id: string;
+  username: string;
+  email: string;
+}
 
 interface User extends Document  {
   username: string;
@@ -37,7 +44,7 @@ interface ApiResponseOptions {
 type AsyncMiddleware = (
   req: Request,
   res: Response,
-  next?: NextFunction
+  next: NextFunction
 ) => Promise<any>;
 
 interface MailOptions {
@@ -51,6 +58,12 @@ interface otpHtmlOptions {
   otp: string;
 }
 
+declare module "express-serve-static-core" {
+  interface Request {
+    user?: User;
+  }
+}
+
 export type {
   User,
   Task,
@@ -58,5 +71,6 @@ export type {
   ApiResponseOptions,
   AsyncMiddleware,
   MailOptions,
-  otpHtmlOptions
+  otpHtmlOptions,
+  AuthPayload
 }

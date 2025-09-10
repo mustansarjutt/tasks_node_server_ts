@@ -6,6 +6,14 @@ import { signUpSchema } from "../schemas/index.ts";
 import { generateOtp } from "../helpers/generateOtp.ts";
 import { generateOtpEmailHtml } from "../helpers/otpEmailHtmlGen.ts";
 import { UserModel } from "../models/user.model.ts";
+import type { CookieOptions } from "express";
+
+const cookieOptions: CookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+  maxAge: 6 * 60 * 60 * 1000
+}
 
 const signUp = asyncHandler(async (req, res) => {
   const data = req.body;
@@ -76,7 +84,7 @@ const verifyEmail = asyncHandler(async (req, res) => {
   const { email, otp } = req.body;
 
   if (!email || !otp) {
-    throw new ApiError(400, "Email and OTP required");
+    throw new ApiError(400, "Email and OTP are required");
   }
 
   const user = await UserModel.findOne({ email });
@@ -88,7 +96,7 @@ const verifyEmail = asyncHandler(async (req, res) => {
   }
 
   if (new Date() > user.otpExpiry!) {
-    throw new ApiError(400, "OTP is expired. Sign up again to get new OTP");
+    throw new ApiError(400, "Your OTP has expired. Please sign up again to receive a new one");
   }
 
   const isOtpCorrect = await user.isOtpCorrect(otp);
@@ -108,4 +116,42 @@ const verifyEmail = asyncHandler(async (req, res) => {
     );
 });
 
-export { signUp, verifyEmail };
+const signIn = asyncHandler(async (req, res) => {
+  const { emailOrUsername, password } = req.body;
+
+  if (!emailOrUsername || !password) {
+    throw new ApiError(400, "Either email or username is required, and password must be provided");
+  }
+
+  const user = await UserModel.findOne({
+    $or: [{ email: emailOrUsername }, { username: emailOrUsername }]
+  });
+  if (!user) {
+    throw new ApiError(400, "Invalid credentials");
+  }
+
+  const isPwCorrect = await user.isPasswordCorrect(password);
+  if (!isPwCorrect) {
+    throw new ApiError(400, "Invalid credentials");
+  }
+
+  const accessToken = user.generateAccessToken();
+
+  return res
+    .status(200)
+    .cookie("accessToken", accessToken, cookieOptions)
+    .json(
+      new ApiResponse(200, {}, "User signed in successfully")
+    );
+});
+
+const signOut = asyncHandler(async (_req, res) => {
+  return res
+    .status(200)
+    .clearCookie("accessToken", cookieOptions)
+    .json(
+      new ApiResponse(200, {}, "user signed out successfully")
+    );
+});
+
+export { signUp, verifyEmail, signIn, signOut };

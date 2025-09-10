@@ -47,7 +47,7 @@ userSchema.methods.isPasswordCorrect = async function(password: string): Promise
 userSchema.methods.isOtpCorrect = async function(otp: string): Promise<boolean> {
   return await bcrypt.compare(otp, this.otp);
 }
-userSchema.methods.generateAccessToken = function (): string {
+userSchema.methods.generateAccessToken = function (this: User): string {
   return jwt.sign(
     {
       _id: this._id,
