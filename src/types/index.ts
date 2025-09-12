@@ -1,6 +1,8 @@
-import { Document } from "mongoose";
+import { Document, Schema } from "mongoose";
 import type { Request, Response, NextFunction } from "express";
+import type { ParamsDictionary } from "express-serve-static-core";
 import type { JwtPayload } from "jsonwebtoken";
+import type { ParsedQs } from "qs";
 
 interface AuthPayload extends JwtPayload {
   _id: string;
@@ -25,6 +27,7 @@ interface Task extends Document {
   description: string;
   dueDate: Date;
   createdAt: Date;
+  createdBy: Schema.Types.ObjectId;
   isCompleted: boolean;
 }
 
@@ -41,8 +44,8 @@ interface ApiResponseOptions {
   data: unknown;
 }
 
-type AsyncMiddleware = (
-  req: Request,
+type AsyncMiddleware<TReq extends Request = Request> = (
+  req: TReq,
   res: Response,
   next: NextFunction
 ) => Promise<any>;
@@ -58,6 +61,46 @@ interface otpHtmlOptions {
   otp: string;
 }
 
+interface SignInRequestBody {
+  emailOrUsername: string;
+  password: string;
+}
+type SignInRequest = Request<{}, {}, SignInRequestBody>;
+
+interface CreateTaskRequestBody {
+  title: string;
+  description: string;
+  dueDate: Date;
+}
+type CreateTaskRequest = Request<{}, {}, CreateTaskRequestBody>;
+
+interface MarkAsCompleteTask {
+  taskId: string;
+}
+type MarkAsCompleteRequest = Request<{}, {}, MarkAsCompleteTask>;
+
+interface DeleteTaskParam extends ParamsDictionary {
+  taskId: string 
+}
+type DeleteTaskRequest = Request<DeleteTaskParam>;
+
+interface GetTaskQuery extends ParsedQs {
+  page?: string;
+  limit?: string;
+  q?: string;
+  completed?: "true" | "false";
+}
+type GetTaskRequest = Request<{}, {}, {}, GetTaskQuery>;
+
+interface UpdateTaskBody {
+  title?: string;
+  description?: string;
+}
+interface UpdateTaskParams extends ParamsDictionary {
+  taskId: string;
+}
+type UpdateTaskRequest = Request<UpdateTaskParams, {}, UpdateTaskBody>;
+
 declare module "express-serve-static-core" {
   interface Request {
     user?: User;
@@ -72,5 +115,11 @@ export type {
   AsyncMiddleware,
   MailOptions,
   otpHtmlOptions,
-  AuthPayload
+  AuthPayload,
+  SignInRequest,
+  CreateTaskRequest,
+  MarkAsCompleteRequest,
+  DeleteTaskRequest,
+  GetTaskRequest,
+  UpdateTaskRequest
 }

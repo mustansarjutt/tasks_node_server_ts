@@ -22,7 +22,9 @@ app.use(cookieParser());
 app.use(helmet());
 
 import { userRouter } from "./routes/user.routes.ts";
+import { taskRouter } from "./routes/task.routes.ts";
 app.use("/api/user", userRouter);
+app.use("/api/task", taskRouter);
 
 app.use(
   (

@@ -20,6 +20,11 @@ const taskSchema: Schema<Task> = new Schema({
     type: Date,
     default: Date.now
   },
+  createdBy: {
+    type: mongoose.Schema.ObjectId,
+    ref: "User",
+    required: [true, "Creator of task is required"]
+  },
   isCompleted: {
     type: Boolean,
     default: false

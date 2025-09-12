@@ -7,6 +7,7 @@ import { generateOtp } from "../helpers/generateOtp.ts";
 import { generateOtpEmailHtml } from "../helpers/otpEmailHtmlGen.ts";
 import { UserModel } from "../models/user.model.ts";
 import type { CookieOptions } from "express";
+import type { SignInRequest } from "../types/index.ts";
 
 const cookieOptions: CookieOptions = {
   httpOnly: true,
@@ -116,7 +117,7 @@ const verifyEmail = asyncHandler(async (req, res) => {
     );
 });
 
-const signIn = asyncHandler(async (req, res) => {
+const signIn = asyncHandler<SignInRequest>(async (req, res) => {
   const { emailOrUsername, password } = req.body;
 
   if (!emailOrUsername || !password) {
@@ -130,6 +131,10 @@ const signIn = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Invalid credentials");
   }
 
+  if (!user.isVerified) {
+    throw new ApiError(400, "Please verify before login");
+  }
+
   const isPwCorrect = await user.isPasswordCorrect(password);
   if (!isPwCorrect) {
     throw new ApiError(400, "Invalid credentials");
@@ -141,7 +146,7 @@ const signIn = asyncHandler(async (req, res) => {
     .status(200)
     .cookie("accessToken", accessToken, cookieOptions)
     .json(
-      new ApiResponse(200, {}, "User signed in successfully")
+      new ApiResponse(200, { username: user.username, email: user.email }, "User signed in successfully")
     );
 });
 

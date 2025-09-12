@@ -16,6 +16,33 @@ const signUpSchema = z.object({
     )
 });
 
+const titleSchema = z.string();
+const descriptionSchema = z
+  .string()
+  .min(10, "Description must be at least 10 characters")
+  .max(100, "Description can't exceed 100 characters");
+
+const dueDateSchema = z
+  .coerce
+  .date()
+  .refine(
+    d => d > new Date(),
+    { message: "Due date must be in a future" }
+  );
+
+const createTaskSchema = z.object({
+  title: titleSchema,
+  description: descriptionSchema,
+  dueDate: dueDateSchema
+});
+
+const updateTaskSchema = z.object({
+  title: titleSchema,
+  description: descriptionSchema
+});
+
 export {
-  signUpSchema
+  signUpSchema,
+  createTaskSchema,
+  updateTaskSchema
 };
