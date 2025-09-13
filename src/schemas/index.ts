@@ -16,7 +16,7 @@ const signUpSchema = z.object({
     )
 });
 
-const titleSchema = z.string();
+const titleSchema = z.string().min(5, "Title must be at least 5 characters");
 const descriptionSchema = z
   .string()
   .min(10, "Description must be at least 10 characters")
@@ -44,5 +44,6 @@ const updateTaskSchema = z.object({
 export {
   signUpSchema,
   createTaskSchema,
-  updateTaskSchema
+  updateTaskSchema,
+  dueDateSchema
 };

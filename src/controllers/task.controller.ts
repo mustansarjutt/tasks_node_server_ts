@@ -2,14 +2,20 @@ import { TaskModel } from "../models/task.model.ts";
 import { ApiError } from "../helpers/apiError.ts";
 import { ApiResponse } from "../helpers/apiResponse.ts";
 import { asyncHandler } from "../helpers/asyncHandler.ts";
+import { z } from "zod";
 import type {
   CreateTaskRequest,
   MarkAsCompleteRequest,
   DeleteTaskRequest,
   GetTaskRequest,
-  UpdateTaskRequest
+  UpdateTaskRequest,
+  ChangeDueDateRequest
 } from "../types/index.ts";
-import { createTaskSchema, updateTaskSchema } from "../schemas/index.ts";
+import {
+  createTaskSchema,
+  updateTaskSchema,
+  dueDateSchema
+} from "../schemas/index.ts";
 
 const createTask = asyncHandler<CreateTaskRequest>(async (req, res) => {
   const data = req.body;
@@ -92,7 +98,7 @@ const getTasks = asyncHandler<GetTaskRequest>(async (req, res) => {
 
   const filter: any = { createdBy: req.user?._id }
 
-  if (q) {
+  if (q || q.length > 0) {
     filter.$or = [
       { title: { $regex: q, $options: "i" } },
       { description: { $regex: q, $options: "i" } }
@@ -124,9 +130,11 @@ const updateTask = asyncHandler<UpdateTaskRequest>(async (req, res) => {
   
   const result = updateTaskSchema.safeParse(data);
   if (!result.success) {
-    const errorMessage = JSON.parse(result.error.message as string)
-      .map((item: any) => item.message)
-      .join(", ");
+    // const errorMessage = JSON.parse(result.error.message as string)
+    //   .map((item: any) => item.message)
+    //   .join(", ");
+    const errorObject = z.treeifyError(result.error).properties;
+    const errorMessage = Object.values(errorObject!).flatMap(e => e.errors).join(", ");
     throw new ApiError(400, errorMessage);
   }
 
@@ -156,10 +164,29 @@ const updateTask = asyncHandler<UpdateTaskRequest>(async (req, res) => {
     );
 });
 
+const updateDueDate = asyncHandler<ChangeDueDateRequest>(async (req, res) => {
+  const { newDueDate } = req.body;
+
+  const result = dueDateSchema.safeParse(newDueDate);
+  if (!result.success) {
+    const errorMessage = z.treeifyError(result.error).errors[0];
+    throw new ApiError(400, errorMessage!);
+  }
+  
+  console.log(result.data);
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(200, {}, "Due updated successfully")
+    );
+});
+
 export {
   createTask,
   markAsComplete,
   deleteTask,
   getTasks,
-  updateTask
+  updateTask,
+  updateDueDate
 };

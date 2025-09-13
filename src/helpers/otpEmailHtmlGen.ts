@@ -1,6 +1,6 @@
-import type { otpHtmlOptions } from "../types/index.ts";
+import type { OtpHtmlOptions } from "../types/index.ts";
 
-const generateOtpEmailHtml = ({ username, otp }: otpHtmlOptions) => {
+const generateOtpEmailHtml = ({ username, otp }: OtpHtmlOptions) => {
   return `
     <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 30px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px; text-align: center; background-color: #f9f9f9;">
         <h2 style="color: #2c3e50; margin-bottom: 16px;">Welcome to <span style="color: #4CAF50;">Task Management</span> 🎉</h2>

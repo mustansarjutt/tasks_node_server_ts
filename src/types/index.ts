@@ -56,7 +56,7 @@ interface MailOptions {
   html: string;
 }
 
-interface otpHtmlOptions {
+interface OtpHtmlOptions {
   username: string;
   otp: string;
 }
@@ -70,7 +70,7 @@ type SignInRequest = Request<{}, {}, SignInRequestBody>;
 interface CreateTaskRequestBody {
   title: string;
   description: string;
-  dueDate: Date;
+  dueDate: string;
 }
 type CreateTaskRequest = Request<{}, {}, CreateTaskRequestBody>;
 
@@ -101,6 +101,11 @@ interface UpdateTaskParams extends ParamsDictionary {
 }
 type UpdateTaskRequest = Request<UpdateTaskParams, {}, UpdateTaskBody>;
 
+interface ChangeDueDateBody {
+  newDueDate: string;
+}
+type ChangeDueDateRequest = Request<{}, {}, ChangeDueDateBody>;
+
 declare module "express-serve-static-core" {
   interface Request {
     user?: User;
@@ -114,12 +119,13 @@ export type {
   ApiResponseOptions,
   AsyncMiddleware,
   MailOptions,
-  otpHtmlOptions,
+  OtpHtmlOptions,
   AuthPayload,
   SignInRequest,
   CreateTaskRequest,
   MarkAsCompleteRequest,
   DeleteTaskRequest,
   GetTaskRequest,
-  UpdateTaskRequest
+  UpdateTaskRequest,
+  ChangeDueDateRequest
 }
