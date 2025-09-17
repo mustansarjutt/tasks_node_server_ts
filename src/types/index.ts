@@ -62,7 +62,7 @@ interface OtpHtmlOptions {
 }
 
 interface SignInRequestBody {
-  emailOrUsername: string;
+  email: string;
   password: string;
 }
 type SignInRequest = Request<{}, {}, SignInRequestBody>;

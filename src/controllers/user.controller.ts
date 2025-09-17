@@ -7,7 +7,8 @@ import { generateOtp } from "../helpers/generateOtp.ts";
 import { generateOtpEmailHtml } from "../helpers/otpEmailHtmlGen.ts";
 import { UserModel } from "../models/user.model.ts";
 import type { CookieOptions } from "express";
-import type { SignInRequest } from "../types/index.ts";
+import type { SignInRequest, AuthPayload } from "../types/index.ts";
+import jwt from "jsonwebtoken";
 
 const cookieOptions: CookieOptions = {
   httpOnly: true,
@@ -113,26 +114,24 @@ const verifyEmail = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(
-      new ApiResponse(200, {}, "Email verified")
+      new ApiResponse(200, { email }, "Email verified")
     );
 });
 
 const signIn = asyncHandler<SignInRequest>(async (req, res) => {
-  const { emailOrUsername, password } = req.body;
+  const { email, password } = req.body;
 
-  if (!emailOrUsername || !password) {
-    throw new ApiError(400, "Either email or username is required, and password must be provided");
+  if (!email || !password) {
+    throw new ApiError(400, "Email and password are required");
   }
 
-  const user = await UserModel.findOne({
-    $or: [{ email: emailOrUsername }, { username: emailOrUsername }]
-  });
+  const user = await UserModel.findOne({ email });
   if (!user) {
     throw new ApiError(400, "Invalid credentials");
   }
 
   if (!user.isVerified) {
-    throw new ApiError(400, "Please verify before login");
+    throw new ApiError(400, "Can't sign in due to unverified email");
   }
 
   const isPwCorrect = await user.isPasswordCorrect(password);
@@ -146,7 +145,7 @@ const signIn = asyncHandler<SignInRequest>(async (req, res) => {
     .status(200)
     .cookie("accessToken", accessToken, cookieOptions)
     .json(
-      new ApiResponse(200, { username: user.username, email: user.email }, "User signed in successfully")
+      new ApiResponse(200, { _id: user._id, username: user.username, email: user.email }, "User signed in successfully")
     );
 });
 
@@ -155,8 +154,39 @@ const signOut = asyncHandler(async (_req, res) => {
     .status(200)
     .clearCookie("accessToken", cookieOptions)
     .json(
-      new ApiResponse(200, {}, "user signed out successfully")
+      new ApiResponse(200, {}, "User signed out successfully")
     );
 });
 
-export { signUp, verifyEmail, signIn, signOut };
+const validateSession = asyncHandler(async (req, res) => {
+  const accessToken = req.cookies.accessToken || req.header("Authorization")?.split(" ")[1];
+  if (!accessToken) {
+    throw new ApiError(401, "User not authenticated");
+  }
+
+  let decodedToken;
+  try {
+    decodedToken = jwt.verify(accessToken, process.env.ACCESS_TOKEN_SECRET as string) as AuthPayload;
+  } catch(err) {
+    throw new ApiError(401, "Token expired");
+  }
+
+  const user = await UserModel.findById(decodedToken._id);
+  if (!user) {
+    throw new ApiError(403, "Invalid token");
+  }
+
+  return res
+    .status(200)
+    .json(
+      new ApiResponse(200, { _id: user._id, username: user.username, email: user.email }, "Session validate")
+    );
+});
+
+export {
+  signUp,
+  verifyEmail,
+  signIn,
+  signOut,
+  validateSession
+};
